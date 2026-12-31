@@ -1,4 +1,10 @@
-import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
+import {
+  StyleSheet,
+  View,
+  type DimensionValue,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { colors, radius } from "../theme";
 
 export function Skeleton({
@@ -16,11 +22,7 @@ export function Skeleton({
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[
-        styles.box,
-        { width, height, borderRadius },
-        style,
-      ]}
+      style={[styles.box, { width, height, borderRadius }, style]}
     />
   );
 }

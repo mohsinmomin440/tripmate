@@ -7,9 +7,9 @@ import {
   type ReactNode,
 } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, radius, shadows, spacing, touch } from "../theme";
 import { AppText } from "./AppText";
+import { useTabBarSpace } from "./FloatingTabBar";
 
 type ToastState = {
   id: number;
@@ -31,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idRef = useRef(0);
-  const insets = useSafeAreaInsets();
+  const bottom = useTabBarSpace();
 
   function hide() {
     if (timerRef.current) {
@@ -64,13 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext value={{ show, hide }}>
       {children}
       {toast ? (
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.wrap,
-            { bottom: Math.max(insets.bottom, spacing.base) + spacing.base },
-          ]}
-        >
+        <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
           <View style={styles.toast} accessibilityLiveRegion="polite">
             <AppText
               variant="subhead"

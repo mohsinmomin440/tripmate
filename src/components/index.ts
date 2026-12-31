@@ -19,3 +19,4 @@ export { Skeleton } from "./Skeleton";
 export { TimeField } from "./TimeField";
 export { ToastProvider, useToast } from "./Toast";
 export { useUnsavedGuard } from "./useUnsavedGuard";
+export { FloatingTabBar, useTabBarSpace } from "./FloatingTabBar";

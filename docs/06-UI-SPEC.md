@@ -17,6 +17,9 @@ Colour is never the only signal: "You owe ₹340" is written out.
 
 Font: Overpass 400 to 800, drawn from highway sign lettering. Sizes 13, 15, 17, 22, 32. Spacing 4, 8, 12, 16, 24, 32. Corners 14, sheets 20. Light theme only in version 1. No glass effects, no emoji as icons.
 
+## Trip navigation
+`FloatingTabBar`: a white capsule over the screen, 16 dp from the sides. Every tab keeps its size; on a change only the marigold pill and the label colour fade (160 ms, off with reduced motion). Screens leave `useTabBarSpace()` free at the bottom; the map runs behind the bar.
+
 ## Screens
 - **Entry:** app name, one sentence, a small route drawing, two buttons. Under guest: "Trips stay on this phone. You can sign in later."
 - **Trips:** current trip large with "Day 2 of 5", then upcoming, then past. Button "New trip". Empty: "No trips yet" and the same button.
