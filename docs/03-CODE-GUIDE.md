@@ -5,20 +5,21 @@ Read these before writing anything. They are the standard for new code.
 
 | File | What it gives you |
 |---|---|
-| `core/rows.ts` | Zod schemas and types for all rows. Names match the database columns |
+| `core/rows.ts` | Zod schemas and types for all rows. Names match the Firestore documents |
 | `core/money.ts` | `parseAmount`, `splitByWeight`, `balances`, `settle`, `currencyDigits` |
 | `core/plan.ts` | `dayCount`, `dateOfDay`, `stopsOfDay`, `moveStop` |
 | `core/merge.ts` | Joins two edits of the same row |
 | `data/store.ts` | `list`, `get`, `save`, `batch`, `subscribe`, small values with `getMeta`/`setMeta` |
 | `data/sync.ts` | `syncAll(store, remote)` |
-| `data/supabaseRemote.ts` | The server side of sync |
+| `data/firestoreRemote.ts` | The server side of sync: a transaction for each row |
+| `data/firestoreInvites.ts`, `data/firestoreAccount.ts` | Create, preview and join an invite; delete an account's data |
 | `data/importGuest.ts` | Moves guest trips into an account |
 | `lib/mapServices.ts` | `searchPlaces`, `fetchRoute`, already spaced to one request a second |
 | `features/map/TripMap.tsx` | Map with numbered pins and a route line |
 | `features/plan/DayList.tsx` | Drag list for one day |
 | `features/auth/signIn.ts` | GitHub sign-in through the browser |
 
-`core`, `data/store`, `data/sync`, `importGuest` and the SQL have automated tests, and `mapServices` was run against the real servers. `TripMap`, `DayList` and `db.ts` ran on the emulator in Phase 0. `signIn` and `supabaseRemote` are typechecked, but **have not run against a real Supabase project**.
+`core`, `data/store`, `data/sync`, `importGuest`, the `firestore*` files and the security rules have automated tests, and `mapServices` was run against the real servers. `TripMap`, `DayList` and `db.ts` ran on the emulator in Phase 0. What still needs a real Firebase project is in `10-PROGRESS.md`.
 
 ## Reading data
 ```tsx

@@ -1,3 +1,4 @@
+import { Image, type ImageSource } from "expo-image";
 import {
   ActivityIndicator,
   Pressable,
@@ -27,12 +28,21 @@ import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
 
 export type ButtonVariant =
-  "main" | "outline" | "onBoard" | "danger" | "dangerQuiet" | "busy";
+  | "main"
+  | "outline"
+  | "onBoard"
+  | "light"
+  | "dark"
+  | "danger"
+  | "dangerQuiet"
+  | "busy";
 
 const TEXT_COLOR = {
   main: colors.ink,
   outline: colors.board,
   onBoard: colors.onAccent,
+  light: colors.ink,
+  dark: colors.onAccent,
   danger: colors.onAccent,
   dangerQuiet: colors.danger,
 } as const;
@@ -44,6 +54,7 @@ export function Button({
   busy = false,
   disabled = false,
   icon,
+  logo,
   style,
   accessibilityLabel,
 }: {
@@ -53,6 +64,7 @@ export function Button({
   busy?: boolean;
   disabled?: boolean;
   icon?: IconName;
+  logo?: ImageSource | number; // a brand mark in its own colours
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }) {
@@ -92,6 +104,8 @@ export function Button({
         <View style={styles.content}>
           {isBusy ? (
             <ActivityIndicator size="small" color={textColor} />
+          ) : logo ? (
+            <Image source={logo} style={styles.logo} contentFit="contain" />
           ) : icon ? (
             <Icon name={icon} size={20} color={textColor} />
           ) : null}
@@ -142,6 +156,20 @@ const styles = StyleSheet.create({
   onBoardPressed: {
     backgroundColor: colors.onAccentPressed,
   },
+  light: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+  },
+  lightPressed: {
+    backgroundColor: colors.boardSoft,
+  },
+  dark: {
+    backgroundColor: colors.ink,
+  },
+  darkPressed: {
+    opacity: 0.85,
+  },
   danger: {
     backgroundImage: gradients.danger,
   },
@@ -153,6 +181,10 @@ const styles = StyleSheet.create({
   },
   dangerQuietPressed: {
     opacity: 0.8,
+  },
+  logo: {
+    width: 20,
+    height: 20,
   },
   disabled: {
     opacity: 0.5,

@@ -20,6 +20,8 @@ import {
   type InvitePreview,
 } from "../../core/invites";
 import { formatDateRange } from "../../core/trips";
+import { SignInButtons } from "../../features/auth/SignInButtons";
+import type { Provider } from "../../features/auth/signIn";
 import {
   fetchInvitePreview,
   joinTripWithInvite,
@@ -41,7 +43,7 @@ export default function JoinTripScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const { mode, hasSupabase, userName, signIn, setPendingInviteCode } =
+  const { mode, hasAccounts, userName, signIn, setPendingInviteCode } =
     useSession();
   const { isOnline, syncNow } = useSync();
 
@@ -59,13 +61,13 @@ export default function JoinTripScreen() {
   const [newName, setNewName] = useState(userName ?? "");
   const [nameError, setNameError] = useState<string | undefined>();
 
-  const [signInBusy, setSignInBusy] = useState(false);
+  const [signInBusy, setSignInBusy] = useState<Provider | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!activeCode || mode !== "user" || !hasSupabase) return;
+    if (!activeCode || mode !== "user" || !hasAccounts) return;
     let cancelled = false;
 
     async function load() {
@@ -96,10 +98,10 @@ export default function JoinTripScreen() {
     return () => {
       cancelled = true;
     };
-  }, [activeCode, mode, hasSupabase, reloadNonce]);
+  }, [activeCode, mode, hasAccounts, reloadNonce]);
 
   const loadingPreview =
-    Boolean(activeCode && mode === "user" && hasSupabase) &&
+    Boolean(activeCode && mode === "user" && hasAccounts) &&
     result?.code !== activeCode;
   const activeResult = result?.code === activeCode ? result : null;
   const preview = activeResult?.preview ?? null;
@@ -118,14 +120,14 @@ export default function JoinTripScreen() {
     setActiveCode(parsed);
   }
 
-  async function handleSignInFirst() {
+  async function handleSignInFirst(provider: Provider) {
     if (activeCode) {
       setPendingInviteCode(activeCode);
     }
     setSignInError(null);
-    setSignInBusy(true);
+    setSignInBusy(provider);
     try {
-      const ok = await signIn();
+      const ok = await signIn(provider);
       if (ok && activeCode) {
         setPendingInviteCode(null);
         setResult(null);
@@ -134,7 +136,7 @@ export default function JoinTripScreen() {
     } catch (err) {
       setSignInError(explainInviteError(err));
     } finally {
-      setSignInBusy(false);
+      setSignInBusy(null);
     }
   }
 
@@ -247,30 +249,25 @@ export default function JoinTripScreen() {
               Invite code: {activeCode}
             </AppText>
             <AppText variant="body" color={colors.muted}>
-              {hasSupabase
-                ? "Sign in with GitHub to preview this trip and pick your name. We will bring you right back here after sign-in."
-                : "Sharing requires accounts with Supabase configured, which is not set up in this build."}
+              {hasAccounts
+                ? "Sign in to preview this trip and pick your name. We will bring you right back here after sign-in."
+                : "Sharing needs accounts, which are not set up in this build."}
             </AppText>
             {signInError ? (
               <ErrorState title="Sign-in unavailable" message={signInError} />
             ) : null}
-            <Button
-              title="Continue with GitHub"
-              icon="login"
-              busy={signInBusy}
-              onPress={handleSignInFirst}
-            />
+            <SignInButtons busy={signInBusy} onPress={handleSignInFirst} />
             <Button
               title="Use another code"
               variant="outline"
               onPress={handleTryAnother}
             />
           </Card>
-        ) : !hasSupabase ? (
+        ) : !hasAccounts ? (
           <Card style={styles.card}>
             <ErrorState
               title="Sharing not available"
-              message="This build has no Supabase configuration for shared trips."
+              message="Accounts are not set up in this build, so trips cannot be shared."
             />
           </Card>
         ) : loadingPreview ? (

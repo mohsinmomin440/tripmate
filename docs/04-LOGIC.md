@@ -1,7 +1,7 @@
 # 4. Logic of every feature
 
 ## 1. Entering the app
-1. First start: "Continue with GitHub" and "Continue as guest". Without keys in `.env`, GitHub says "Accounts are not set up in this build."
+1. First start: "Continue with Google", "Continue with GitHub" and "Continue as guest". Without `google-services.json`, signing in says "Accounts are not set up in this build."
 2. The choice is remembered. Later starts go straight to the trips, also offline: a saved session is enough, do not wait for the server.
 3. Guest → `openDb(null)`. Signed in → `openDb(user.id)`.
 4. When a guest signs in and has trips, ask: "Move your 2 trips into this account?" Yes → `importGuestTrips`, then sync. No → they stay in guest mode.
@@ -31,21 +31,21 @@
 
 **The answer is lost:** the row's id was made on the phone, so sending it again cannot create a copy.
 
-**Why `rev` is safe:** each trip has one counter row in Postgres. Writes to a trip wait for its lock, so numbers become visible in order and nothing is skipped.
+**Why `rev` is safe:** each trip has one clock document. A write changes the row and the clock in one transaction, so numbers become visible in order and nothing is skipped.
 
-**When it runs** (`features/sync`, to be written): only one run at a time; a request during a run starts one more afterwards. Triggers: 1.5 s after a local change, app comes to the front, internet returns, Realtime says a trip changed, pull to refresh. After a network error wait 5 s, 15 s, 1 min, then 5 min; a trigger from the user resets it.
+**When it runs** (`features/sync`, to be written): only one run at a time; a request during a run starts one more afterwards. Triggers: 1.5 s after a local change, app comes to the front, internet returns, Firestore says a trip changed, pull to refresh. After a network error wait 5 s, 15 s, 1 min, then 5 min; a trigger from the user resets it.
 
-**Realtime:** one channel on `postgres_changes`, table `trip_clock`, all events. It only means "run sync"; never use its content as data. Unsubscribe in the background.
+**Listening:** one query, the clocks where I am a member (`watchTrips`). It only means "run sync"; never use its content as data. Stop it in the background.
 
 **What the user sees:** a small status: "Saved on this phone", "Syncing", "Up to date", "Offline, 3 changes waiting", or "1 change could not be saved" with the row and a way to edit or discard it (`failed()`). Never a blocking spinner.
 
-Refusals from the database to translate into plain words: `person_in_use`, `unknown_person`, `bad_split`, `owner_only`, `owner_stays`, `trip_missing`. Discard: with an older server copy go back to it, otherwise delete the local row. This needs a small tested method on `Store`.
+Refusals to translate into plain words: `person_in_use`, `unknown_person`, `bad_split`, `owner_only`, `owner_stays`, `trip_missing`, `too_many_people`, and `not_allowed` for anything else the rules refuse. Discard: with an older server copy go back to it, otherwise delete the local row. This needs a small tested method on `Store`.
 
 ## 4. People and invites
 - A person can be only a name, so expenses work before anyone joins.
-- The owner taps Invite → `create_invite` → share `https://mohsinmomin440.github.io/tripmate/invite/#CODE` with the Android share sheet, with the code as text. A new code replaces the old one; it lasts 7 days.
+- The owner taps Invite → `createInvite` → share `https://mohsinmomin440.github.io/tripmate/invite/#CODE` with the Android share sheet, with the code as text. A new code replaces the old one; it lasts 7 days.
 - WhatsApp does not make `tripmate://` links clickable, so the link is a small web page with "Open in TripMate" and the code.
-- Joining: sign in, `get_invite` shows the trip and the free names, then "I am Mira" or "Add me as a new person" → `join_trip` → sync.
+- Joining: sign in, `previewInvite` shows the trip and the free names, then "I am Mira" or "Add me as a new person" → `joinTrip` → sync.
 - A person with expenses cannot be removed: say which expenses, and suggest changing them first. Only the owner removes a joined person; the invite then stops working. A member can leave under the same rule.
 
 ## 5. Expenses
@@ -74,4 +74,4 @@ All free and shared by everyone, so be careful. Send the User-Agent that is alre
 - **Attribution must stay visible:** the map's own button, plus an About screen naming OpenStreetMap contributors, OpenFreeMap, Photon, OSRM and Open-Meteo.
 
 ## 7. Deleting an account
-Explain first: own trips are deleted for everyone; in other people's trips the name and expenses stay. The user types DELETE → `delete_my_account` → delete the phone file → entry screen. It needs internet.
+Explain first: own trips are deleted for everyone; in other people's trips the name and expenses stay. The user types DELETE → the user signs in once more, because Firebase deletes an account only shortly after a sign-in → `deleteCloudData` → delete the account → delete the phone file → entry screen. Closing the sign-in page deletes nothing. It needs internet.
