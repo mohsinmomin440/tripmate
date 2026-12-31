@@ -10,6 +10,7 @@ import {
   Icon,
   IconButton,
   useToast,
+  useTabBarSpace,
 } from "../../components";
 import {
   balanceSentence,
@@ -31,6 +32,7 @@ const SUMMARY_LOOK = {
 } as const;
 
 export function ExpensesScreen() {
+  const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const toast = useToast();
   const store = useStore();
@@ -284,7 +286,7 @@ export function ExpensesScreen() {
         ) : null}
       </ScrollView>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: tabBarSpace }]}>
         <Button title="Add expense" icon="add" onPress={openAddExpense} />
       </View>
     </View>
