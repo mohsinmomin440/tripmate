@@ -1,4 +1,8 @@
 import {
+  onAuthStateChanged,
+  signOut as signOutOfFirebase,
+} from "@react-native-firebase/auth";
+import {
   createContext,
   use,
   useEffect,
@@ -11,8 +15,13 @@ import type { Kind, Rows } from "../../core/rows";
 import { deleteDb, openDb, type ManagedDb } from "../../data/db";
 import { importGuestTrips } from "../../data/importGuest";
 import { Store } from "../../data/store";
-import { supabase } from "../../lib/supabase";
-import { signInWithGitHub } from "../auth/signIn";
+import { firebase } from "../../lib/firebase";
+import {
+  accountOf,
+  deleteAccountEverywhere,
+  signInWith,
+  type Provider,
+} from "../auth/signIn";
 import {
   readPendingInvite,
   readStoredSession,
@@ -31,38 +40,20 @@ type SessionCore = {
 
 type SessionState = SessionCore & {
   ready: boolean;
-  hasSupabase: boolean;
+  hasAccounts: boolean;
   pendingImportCount: number;
   pendingInviteCode: string | null;
   enterAsGuest: () => void;
-  signIn: () => Promise<boolean>;
+  signIn: (provider: Provider) => Promise<boolean>;
   signOut: () => Promise<void>;
   confirmImportGuestTrips: () => number;
   declineImportGuestTrips: () => void;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: () => Promise<boolean>;
   setPendingInviteCode: (code: string | null) => void;
   pendingChangesCount: () => number;
 };
 
 const SessionContext = createContext<SessionState | null>(null);
-
-function extractUserName(user: {
-  user_metadata?: Record<string, unknown>;
-  email?: string;
-}): string | null {
-  const meta = user.user_metadata ?? {};
-  const candidate =
-    typeof meta.full_name === "string"
-      ? meta.full_name
-      : typeof meta.name === "string"
-        ? meta.name
-        : typeof meta.user_name === "string"
-          ? meta.user_name
-          : typeof user.email === "string"
-            ? user.email.split("@")[0]
-            : null;
-  return candidate ? candidate.trim().slice(0, 40) || null : null;
-}
 
 type SessionInternal = SessionCore & {
   db: ManagedDb | null;
@@ -121,50 +112,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [core.db]);
 
   useEffect(() => {
-    if (!supabase) return;
-
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        if (event === "SIGNED_OUT") {
-          const latest = readStoredSession();
-          if (latest?.mode === "user") {
-            safeCloseDb(dbRef.current);
-            dbRef.current = null;
-            writeStoredSession(null);
-            setCore({
-              db: null,
-              mode: null,
-              userId: null,
-              userName: null,
-              store: null,
-            });
-          }
-          return;
-        }
-        if (session?.user) {
-          const current = readStoredSession();
-          if (current?.mode === "user" && current.userId === session.user.id) {
-            const nextName = extractUserName(session.user);
-            if (nextName && nextName !== current.userName) {
-              writeStoredSession({
-                mode: "user",
-                userId: session.user.id,
-                userName: nextName,
-              });
-              setCore((prev) =>
-                prev.userId === session.user.id
-                  ? { ...prev, userName: nextName }
-                  : prev,
-              );
-            }
-          }
-        }
-      },
-    );
-
-    return () => {
-      listener.subscription.unsubscribe();
-    };
+    if (!firebase) return;
+    return onAuthStateChanged(firebase.auth, (user) => {
+      const saved = readStoredSession();
+      if (saved?.mode !== "user") return;
+      if (!user) {
+        // Signed out elsewhere. The phone file stays for the next sign-in.
+        safeCloseDb(dbRef.current);
+        dbRef.current = null;
+        writeStoredSession(null);
+        setCore({
+          db: null,
+          mode: null,
+          userId: null,
+          userName: null,
+          store: null,
+        });
+        return;
+      }
+      const name = accountOf(user, saved.userName).name;
+      if (saved.userId !== user.uid || !name || name === saved.userName) return;
+      writeStoredSession({ mode: "user", userId: user.uid, userName: name });
+      setCore((prev) =>
+        prev.userId === user.uid ? { ...prev, userName: name } : prev,
+      );
+    });
   }, []);
 
   function checkGuestTripsCount(): number {
@@ -191,15 +163,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  async function signIn(): Promise<boolean> {
-    const ok = await signInWithGitHub();
-    if (!ok || !supabase) return false;
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
-      throw error ?? new Error("Could not read your account.");
-    }
-    const uid = data.user.id;
-    const name = extractUserName(data.user);
+  async function signIn(provider: Provider): Promise<boolean> {
+    const account = await signInWith(provider);
+    if (!account) return false;
+    const { id: uid, name } = account;
     const guestCount = checkGuestTripsCount();
 
     safeCloseDb(core.db);
@@ -217,9 +184,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut(): Promise<void> {
-    if (core.mode === "user" && supabase) {
+    if (core.mode === "user" && firebase) {
       try {
-        await supabase.auth.signOut({ scope: "local" });
+        await signOutOfFirebase(firebase.auth);
       } catch {
         // Local sign-out clears the saved session even offline.
       }
@@ -227,7 +194,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     safeCloseDb(core.db);
     writeStoredSession(null);
     setPendingImportCount(0);
-    setCore({ db: null, mode: null, userId: null, userName: null, store: null });
+    setCore({
+      db: null,
+      mode: null,
+      userId: null,
+      userName: null,
+      store: null,
+    });
   }
 
   function confirmImportGuestTrips(): number {
@@ -250,18 +223,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setPendingImportCount(0);
   }
 
-  async function deleteAccount(): Promise<void> {
-    if (!supabase || core.mode !== "user" || !core.userId) {
+  /** False when the user closed the sign-in page: nothing was deleted. */
+  async function deleteAccount(): Promise<boolean> {
+    if (core.mode !== "user" || !core.userId) {
       throw new Error("Sign in first to delete your account.");
     }
-    const { error } = await supabase.rpc("delete_my_account");
-    if (error) throw error;
     const deletedUid = core.userId;
-    try {
-      await supabase.auth.signOut({ scope: "local" });
-    } catch {
-      // Ignore local sign-out failure after account deletion.
-    }
+    if (!(await deleteAccountEverywhere())) return false;
     safeCloseDb(core.db);
     try {
       deleteDb(deletedUid);
@@ -270,7 +238,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     writeStoredSession(null);
     setPendingImportCount(0);
-    setCore({ db: null, mode: null, userId: null, userName: null, store: null });
+    setCore({
+      db: null,
+      mode: null,
+      userId: null,
+      userName: null,
+      store: null,
+    });
+    return true;
   }
 
   function setPendingInviteCode(code: string | null) {
@@ -289,7 +264,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       value={{
         ...core,
         ready: true,
-        hasSupabase: Boolean(supabase),
+        hasAccounts: Boolean(firebase),
         pendingImportCount,
         pendingInviteCode,
         enterAsGuest,
@@ -328,8 +303,7 @@ const NOOP_SUBSCRIBE = () => () => {};
 
 export function useRows<K extends Kind>(kind: K, tripId?: string): Rows[K][] {
   const store = useOptionalStore();
-  return useSyncExternalStore(
-    store ? store.subscribe : NOOP_SUBSCRIBE,
-    () => (store ? store.list(kind, tripId) : (EMPTY_LIST as Rows[K][])),
+  return useSyncExternalStore(store ? store.subscribe : NOOP_SUBSCRIBE, () =>
+    store ? store.list(kind, tripId) : (EMPTY_LIST as Rows[K][]),
   );
 }

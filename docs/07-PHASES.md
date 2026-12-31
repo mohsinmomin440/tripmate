@@ -24,11 +24,11 @@ People as names, add and edit expenses with three split types, balances, settle 
 
 ## Phase 5: accounts and sync
 GitHub sign-in, guest import, sync runner, status, failed changes, sign out.
-Without the user's Supabase project, test with stand-ins and leave the real check under `NOT CHECKED`.
-**Accept:** the same account on two devices shows the same trip · edits made in airplane mode arrive later · closing the app during sync loses nothing · with no `.env` the guest app still works.
+Without the user's Firebase project, test with stand-ins and leave the real check under `NOT CHECKED`.
+**Accept:** the same account on two devices shows the same trip · edits made in airplane mode arrive later · closing the app during sync loses nothing · with no `google-services.json` the guest app still works.
 
 ## Phase 6: sharing
-Invites, invite page, join, Realtime, remove a person, leave, delete the account.
+Invites, invite page, join, live changes, remove a person, leave, delete the account.
 **Accept, with two real accounts:** a friend joins by link and by code · changes appear within a few seconds · both edit the same stop offline and both edits survive · a removed person loses the trip · a third account sees nothing.
 
 ## Phase 7: finish

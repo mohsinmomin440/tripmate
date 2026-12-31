@@ -6,11 +6,15 @@ export type Sent<K extends Kind> =
   | { type: "stale" } // someone else changed it first, or it already exists
   | { type: "refused"; reason: string }; // the server will never accept it
 
-/** Implemented with supabase-js in the app and in memory in tests. Throws when offline. */
+/** Implemented by firestoreRemote in the app and in memory in tests. Throws when offline. */
 export interface Remote {
   insert<K extends Kind>(kind: K, row: Rows[K]): Promise<Sent<K>>;
   update<K extends Kind>(kind: K, row: Rows[K], rev: number): Promise<Sent<K>>;
-  get<K extends Kind>(kind: K, id: string): Promise<ServerRow<K> | null>;
+  get<K extends Kind>(
+    kind: K,
+    id: string,
+    tripId: string,
+  ): Promise<ServerRow<K> | null>;
   /** Trips this user can open, each with its newest rev. */
   clocks(): Promise<{ trip_id: string; rev: number }[]>;
   /** Rows of a trip with after < rev <= upTo, every page. */
@@ -53,7 +57,7 @@ async function pushRow<K extends Kind>(
     if (result.type === "refused") {
       return store.batch(() => store.reject(kind, id, result.reason));
     }
-    const server = await remote.get(kind, id);
+    const server = await remote.get(kind, id, tripIdOf(entry.data));
     if (!server) return; // No access any more. pull() removes the trip.
     if (entry.rev === 0) {
       // Our insert arrived but the answer was lost. Start from the server's copy.

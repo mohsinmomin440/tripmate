@@ -6,11 +6,11 @@
 | App | Expo 58, React Native 0.88, TypeScript strict | Native Android app, one language |
 | Navigation | Expo Router | Files are screens; invite links work by themselves |
 | Data on the phone | `expo-sqlite` | The app must work offline |
-| Server | Supabase: Postgres, Auth, Realtime | Free plan, security inside the database |
+| Server | Firebase: Auth and Cloud Firestore | Free Spark plan, no card, security in one rules file |
 | Map | MapLibre with OpenFreeMap | No key, no card |
 | Search, route, weather | Photon, OSRM, Open-Meteo | No key, no card |
 | Drag and drop | `react-native-sortables` | Maintained, works with the installed Reanimated |
-| Checks | Zod, Vitest, PGlite (Postgres inside a test) | Rules are tested without a phone |
+| Checks | Zod, Vitest, Firestore emulator | Rules are tested without a phone |
 
 React state and `useSyncExternalStore` are enough. Do not add Redux, Zustand, React Query, an ORM or a UI kit.
 
@@ -21,9 +21,9 @@ React state and `useSyncExternalStore` are enough. Do not add Redux, Zustand, Re
                       │  ▲
              waiting  │  │  received, merged
                       ▼  │
-                    sync.ts ──> Supabase (tables + security rules)
+                    sync.ts ──> Firestore (documents + security rules)
                       ▲                 │
-                      └── "trip changed" (Realtime)
+                      └── "trip changed" (listener)
 ```
 
 A screen never waits for the internet. It writes to the phone, the screen updates at once, and sync runs later.
@@ -37,14 +37,13 @@ src/
     index.tsx            entry (guest / GitHub) or the trip list
     trip/[id]/           tabs: plan, map, expenses, people
     join/[code].tsx      opened by tripmate://join/CODE
-    auth/callback.tsx    returns to the start if the browser link opens the app
   core/      *           pure rules: rows, merge, money, plan
-  data/      *           Store, sync, Supabase remote, guest import
-  lib/       *           Supabase client, map services
+  data/      *           Store, sync, Firestore, guest import
+  lib/       *           Firebase start, map services
   features/              trips, plan, map*, expenses, people, auth*, sync
   components/            Button, Field, Sheet, Toast, EmptyState
   theme.ts               colours, spacing, type
-supabase/migrations/ *   the database
+firebase/firestore.rules * who may read and write what
 invite/ *                small web page behind invite links
 tests/ *
 ```

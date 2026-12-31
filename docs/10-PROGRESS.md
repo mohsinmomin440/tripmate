@@ -17,16 +17,8 @@ Done — ready for user setup and real-phone check.
 
 ## For the user
 Follow these steps once before building a signed build with accounts and sharing:
-1. **Supabase project & database**
-   - Create a free project at [supabase.com](https://supabase.com).
-   - Open **SQL Editor** and run the full contents of `supabase/migrations/0001_trips.sql`.
-   - Copy **Project URL** (`EXPO_PUBLIC_SUPABASE_URL`) and **publishable key** (`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, it starts with `sb_publishable_`) from **Project Settings -> API Keys** into a local `.env` file (copied from `.env.example`, never committed to git).
-2. **GitHub OAuth login**
-   - On GitHub: **Settings -> Developer settings -> OAuth Apps -> New OAuth App**.
-   - Set **Authorization callback URL** to `https://<your-project-ref>.supabase.co/auth/v1/callback`.
-   - Copy the **Client ID** and **Client Secret**.
-   - In Supabase: **Authentication -> Providers -> GitHub** -> paste Client ID and Client Secret, and enable the provider.
-   - In Supabase: **Authentication -> URL Configuration -> Redirect URLs** -> add `tripmate://auth/callback`.
+1. **Firebase project and rules:** `09-SETUP.md`, "Firebase".
+2. **GitHub OAuth app:** `09-SETUP.md`, "GitHub sign-in".
 3. **Invite landing page (GitHub Pages)**
    - Push the `invite/` folder (especially `invite/index.html`) to `github.com/mohsinmomin440/tripmate` on `main`.
    - On GitHub repo: **Settings -> Pages -> Deploy from a branch: `main`, folder `/ (root)`** (GitHub offers only root or `/docs`) so `https://mohsinmomin440.github.io/tripmate/invite/#<code>` opens on friends' phones and launches `tripmate://join/<code>`.
@@ -48,7 +40,12 @@ Follow these steps once before building a signed build with accounts and sharing
 - Added `failedRows()` and `discard(kind, id)` to `src/data/store.ts` (with unit tests in `tests/syncRunner.test.ts`) so refused server edits can be listed and reverted cleanly in Settings without losing user control.
 
 - `.env` is an input of the release bundle task (`plugins/withAndroidFixes.js`), so changing the keys rebuilds the bundle.
-- `src/app/auth/callback.tsx` goes back to the screen that started sign-in. It used to open Trips, which lost an open invite.
+- **Firebase replaced Supabase** (December 2026): a free Supabase project pauses after a week without use, a free Firebase project does not. Nothing was live, so no data moved. New packages: `@react-native-firebase/app`, `auth`, `firestore`; for tests `firebase` and `@firebase/rules-unit-testing`.
+- Google and GitHub sign-in use the same Firebase browser flow, so no extra Google library is needed.
+- Kotlin is set to 2.3 in `plugins/withAndroidFixes.js`: Firebase is built with 2.4, which Expo's default 2.2 cannot read.
+- New logo (`assets/logo/logo.svg`): a pin with a sunrise and a road. `StartAnimation` fills the empty pin of the system splash; keep its `LOGO` equal to `imageWidth` in `app.json`.
+- `google-services.json` decides whether accounts exist in a build (`app.config.js`). Without it the app is guest-only.
+- No Cloud Functions, because they need the plan with a card. What the SQL functions did is now transactions in the app plus `firestore.rules`.
 
 ## Known problems
 None known.
@@ -103,6 +100,6 @@ None known.
 ## NOT CHECKED
 - A physical Android phone. Phases 0–7 ran on emulator `TripMate_API36` (`x86_64`) and Windows local tests (`arm64-v8a` ABI was compiled into the release APK but not executed on `arm64-v8a` silicon).
 - Real Android split-screen multi-window resize (device config uses locked portrait).
-- Live `supabaseRemote.ts`, GitHub OAuth (`signIn.ts`), Realtime (`trip_clock`), `create_invite` / `get_invite` / `join_trip` / `delete_my_account` against a real Supabase project (`.env` is absent; server SQL logic is covered by local `PGlite` tests in `tests/database.test.ts`).
+- Google and GitHub sign-in, sync and sharing against the real Firebase project. The rules, sync, invites and account deletion pass in the local Firestore emulator (`npm run test:rules`).
 - Opening the hosted invite page (`https://mohsinmomin440.github.io/tripmate/invite/#<code>`) from WhatsApp/Chrome on Android.
 - `android/app/build/outputs/apk/release/app-release.apk` is signed with the default development release config rather than a user-generated production keystore.

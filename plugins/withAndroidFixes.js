@@ -20,6 +20,12 @@ tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
 }
 `;
 
+const GRADLE_PROPERTIES = {
+  "android.enableMinifyInReleaseBuilds": "false",
+  "expo.useLegacyPackaging": "true",
+  "android.kotlinVersion": "2.3.21",
+};
+
 /**
  * Configures Android prebuild output without editing the generated android/ folder:
  * 1. Keeps CMake/Ninja object paths under Windows' 260-char path limit.
@@ -27,6 +33,8 @@ tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
  *    so without this a new APK would silently keep the old keys.
  * 3. Gives system dialogs (date, time) and text cursors the green of src/theme.ts.
  * 4. Disables R8/minify in release builds as required by docs/03-CODE-GUIDE.md.
+ * 5. Compresses native libraries, which makes the APK about half the size.
+ * 6. Uses Kotlin 2.3: Firebase is built with 2.4, which Expo's default 2.2 cannot read.
  */
 module.exports = function withAndroidFixes(config) {
   config = withAppBuildGradle(config, (mod) => {
@@ -59,19 +67,12 @@ module.exports = function withAndroidFixes(config) {
   });
 
   config = withGradleProperties(config, (mod) => {
-    const entry = mod.modResults.find(
-      (item) =>
-        item.type === "property" &&
-        item.key === "android.enableMinifyInReleaseBuilds",
-    );
-    if (entry) {
-      entry.value = "false";
-    } else {
-      mod.modResults.push({
-        type: "property",
-        key: "android.enableMinifyInReleaseBuilds",
-        value: "false",
-      });
+    for (const [key, value] of Object.entries(GRADLE_PROPERTIES)) {
+      const entry = mod.modResults.find(
+        (item) => item.type === "property" && item.key === key,
+      );
+      if (entry) entry.value = value;
+      else mod.modResults.push({ type: "property", key, value });
     }
     return mod;
   });

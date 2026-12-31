@@ -16,7 +16,7 @@
 | F6 | P1 | People and shared expenses | Equal, by shares or exact split; totals always add up |
 | F7 | P1 | Settle up | Shows who pays whom; "Mark as paid" records it |
 | F8 | P1 | Offline | Everything except search, route, weather, sign-in and sharing works in airplane mode |
-| F9 | P1 | Enter as a guest or with GitHub | First screen asks; a guest can sign in later and keep all trips |
+| F9 | P1 | Enter as a guest, or with Google or GitHub | First screen asks; a guest can sign in later and keep all trips |
 | F10 | P1 | Share a trip by link or code | A friend joins, picks their name, and both see changes within a few seconds |
 | F11 | P1 | Remove a person, leave a trip, delete the account | The removed person loses access |
 | F12 | P2 | Weather for the days of the trip | Only for days within the forecast |
