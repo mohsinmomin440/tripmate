@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join a trip in TripMate</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #eff3ed; color: #16211c; font: 17px/1.5 system-ui, sans-serif }
+  main { width: min(22rem, 100% - 2.5rem) }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .5rem }
+  output { display: block; margin: 1.5rem 0; font-size: 1.6rem; font-weight: 700; letter-spacing: .12em; user-select: all }
+  a { display: block; margin-top: .75rem; padding: .85rem 1rem; border-radius: .75rem; text-align: center; font-weight: 600; text-decoration: none; color: #0d5c3b; background: #dcebe0 }
+  a.main { background: linear-gradient(100deg, #ffd257 0%, #ffb31f 52%, #ff9626 100%); color: #16211c }
+  a:focus-visible { outline: 3px solid #16211c; outline-offset: 3px }
+</style>
+</head>
+<body>
+<main>
+  <h1>You are invited to a trip</h1>
+  <p id="text">Open the invite in TripMate, or type this code in the app.</p>
+  <output id="code"></output>
+  <a class="main" id="open">Open in TripMate</a>
+  <a href="https://github.com/mohsinmomin440/tripmate/releases/latest">Get the Android app</a>
+</main>
+<script>
+  // The code is after #, so it is never sent to the web server.
+  const code = location.hash.slice(1).toUpperCase();
+  if (/^[2-9A-HJ-NP-Z]{10}$/.test(code)) {
+    document.getElementById("code").textContent = code;
+    document.getElementById("open").href = "tripmate://join/" + code;
+  } else {
+    document.getElementById("text").textContent = "This link is incomplete. Ask for a new one.";
+    document.getElementById("open").remove();
+  }
+</script>
+</body>
+</html>
