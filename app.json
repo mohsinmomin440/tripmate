@@ -25,12 +25,11 @@
         {
           "backgroundColor": "#0a4a30",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 150
         }
       ],
       "@maplibre/maplibre-react-native",
       "expo-sqlite",
-      "expo-web-browser",
       "@react-native-community/datetimepicker",
       "./plugins/withAndroidFixes.js"
     ],

@@ -8,10 +8,10 @@ import {
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useCallback, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ErrorBoundary, ToastProvider } from "../components";
+import { ErrorBoundary, StartAnimation, ToastProvider } from "../components";
 import { SessionProvider, useSession } from "../features/session";
 import { SyncProvider } from "../features/sync";
 import { colors } from "../theme";
@@ -21,23 +21,24 @@ void SplashScreen.preventAutoHideAsync();
 function AppNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { ready } = useSession();
 
-  useEffect(() => {
-    if (fontsReady && ready) {
-      void SplashScreen.hideAsync();
-    }
-  }, [fontsReady, ready]);
-
-  if (!fontsReady || !ready) {
-    return null;
-  }
+  const [starting, setStarting] = useState(true);
+  const finishStart = useCallback(() => setStarting(false), []);
+  const canOpen = fontsReady && ready;
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.page },
-      }}
-    />
+    <>
+      {canOpen ? (
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.page },
+          }}
+        />
+      ) : null}
+      {starting ? (
+        <StartAnimation ready={canOpen} onDone={finishStart} />
+      ) : null}
+    </>
   );
 }
 

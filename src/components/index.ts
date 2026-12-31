@@ -15,6 +15,7 @@ export { IconButton } from "./IconButton";
 export { ScreenHeader } from "./ScreenHeader";
 export { Sheet } from "./Sheet";
 export { Milestone } from "./Milestone";
+export { StartAnimation } from "./StartAnimation";
 export { Skeleton } from "./Skeleton";
 export { TimeField } from "./TimeField";
 export { ToastProvider, useToast } from "./Toast";
