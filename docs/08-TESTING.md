@@ -1,7 +1,7 @@
 # 8. Testing
 
 ## Automatic
-`npm run check` runs the types, lint and unit tests. Tests run in Node: rules directly, `Store` on real SQLite, the SQL on real Postgres (PGlite). There are no automatic screen tests, so the list below matters.
+`npm run check` runs the types, lint and unit tests. Tests run in Node: `core` directly, `Store` on real SQLite. `npm run test:rules` runs the Firestore code and the security rules in the local emulator; run it after every change to `firebase/` or `data/firestore*.ts`. There are no automatic screen tests, so the list below matters.
 
 Add a test for every new rule in `core`, every change to `Store` or sync, and every bug before fixing it. The random test in `sync.test.ts` must keep passing: it makes 400 edits on two phones and checks that both end the same.
 

@@ -1,15 +1,16 @@
 import { z } from "zod";
 
 const id = z.uuid();
+const account = z.string().min(1).max(128); // Firebase user id
 const date = z.iso.date();
 const stamp = z.string().nullable();
 const minor = z.number().int().positive().max(1_000_000_000_000);
 
-// Field names match the database columns, so rows need no renaming.
+// Field names match the Firestore documents, so rows need no renaming.
 export const schemas = {
   trips: z.object({
     id,
-    owner_id: id.nullable(),
+    owner_id: account.nullable(),
     name: z.string().trim().min(1).max(80),
     destination: z.string().max(120),
     start_date: date,
@@ -21,7 +22,7 @@ export const schemas = {
     id,
     trip_id: id,
     name: z.string().trim().min(1).max(40),
-    user_id: id.nullable(),
+    user_id: account.nullable(),
     deleted_at: stamp,
   }),
   stops: z.object({
