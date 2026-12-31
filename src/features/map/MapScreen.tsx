@@ -8,6 +8,7 @@ import {
   Icon,
   IconButton,
   Sheet,
+  useTabBarSpace,
 } from "../../components";
 import {
   formatDistance,
@@ -37,6 +38,7 @@ function initialSelectedDay(trip: Rows["trips"]): number {
 }
 
 export function MapScreen() {
+  const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const isFocused = useIsFocused();
   const store = useStore();
@@ -195,7 +197,10 @@ export function MapScreen() {
         ) : null}
 
         {selectedPin ? (
-          <View pointerEvents="box-none" style={styles.bottomCardWrap}>
+          <View
+            pointerEvents="box-none"
+            style={[styles.bottomCardWrap, { bottom: tabBarSpace }]}
+          >
             <Card style={styles.bottomCard}>
               <View style={styles.cardHeader}>
                 <View style={styles.pinBadge}>
@@ -374,7 +379,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: spacing.base,
     right: spacing.base,
-    bottom: spacing.base,
   },
   bottomCard: {
     gap: spacing.sm,

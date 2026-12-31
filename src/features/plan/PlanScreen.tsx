@@ -1,7 +1,13 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { AppText, Button, EmptyState, useToast } from "../../components";
+import {
+  AppText,
+  Button,
+  EmptyState,
+  useTabBarSpace,
+  useToast,
+} from "../../components";
 import { legLabelsForDayStops, mapPinsForDay } from "../../core/map";
 import { dayCount } from "../../core/plan";
 import type { Rows } from "../../core/rows";
@@ -31,6 +37,7 @@ function initialSelectedDay(trip: Rows["trips"]): number {
 }
 
 export function PlanScreen() {
+  const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const toast = useToast();
   const store = useStore();
@@ -135,7 +142,7 @@ export function PlanScreen() {
       ) : null}
 
       {dayStops.length === 0 ? (
-        <View style={styles.emptyWrap}>
+        <View style={[styles.emptyWrap, { paddingBottom: tabBarSpace }]}>
           <EmptyState
             icon={activeDay === null ? "lightbulb-outline" : "place"}
             title={
@@ -174,7 +181,7 @@ export function PlanScreen() {
               )}
             />
           </View>
-          <View style={styles.footer}>
+          <View style={[styles.footer, { paddingBottom: tabBarSpace }]}>
             <Button title="Add stop" icon="add" onPress={openAddStop} />
           </View>
         </>

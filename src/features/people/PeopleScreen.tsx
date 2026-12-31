@@ -13,6 +13,7 @@ import {
   IconButton,
   Sheet,
   useToast,
+  useTabBarSpace,
 } from "../../components";
 import { expensesUsingPerson } from "../../core/expenses";
 import {
@@ -27,6 +28,7 @@ import { useTripContext } from "../trips/TripContext";
 import { createTripInvite } from "./inviteApi";
 
 export function PeopleScreen() {
+  const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const toast = useToast();
   const store = useStore();
@@ -205,7 +207,10 @@ export function PeopleScreen() {
       <FlatList
         data={sortedPeople}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: tabBarSpace + spacing.base },
+        ]}
         ItemSeparatorComponent={() => <View style={styles.gap} />}
         renderItem={({ item }) => {
           const isMe = item.id === myPersonId;

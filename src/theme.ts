@@ -112,6 +112,7 @@ export const radius = {
 
 export const motion = {
   press: 150,
+  tab: 160,
   fast: 180,
   sheet: 240,
 } as const;
@@ -124,5 +125,6 @@ export const touch = {
 export const shadows = {
   card: `0 1px 4px ${colors.shadow}`,
   action: "0 4px 12px rgba(201, 116, 12, 0.3)",
+  floating: "0 5px 12px rgba(10, 40, 26, 0.14)",
   raised: `0 4px 14px ${colors.shadow}`,
 } as const;

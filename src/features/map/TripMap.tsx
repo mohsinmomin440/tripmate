@@ -8,6 +8,7 @@ import {
   type LngLatBounds,
 } from "@maplibre/maplibre-react-native";
 import { StyleSheet, Text, View } from "react-native";
+import { useTabBarSpace } from "../../components";
 import { colors, fonts, sizes } from "../../theme";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
@@ -52,12 +53,19 @@ export function TripMap({
   onPress: (id: string) => void;
   onLongPress?: (coords: { lat: number; lng: number }) => void;
 }) {
-  const padding = { top: 80, right: 56, bottom: 140, left: 56 };
+  // Room below for the stop card and the tab bar.
+  const padding = {
+    top: 104,
+    right: 56,
+    bottom: 200 + useTabBarSpace(),
+    left: 56,
+  };
 
   return (
     // Keep the map's own attribution button: OpenStreetMap's licence needs it.
     <Map
       style={styles.map}
+      androidView="texture" // a surface leaves a black strip behind the tab bar
       mapStyle={STYLE_URL}
       attribution
       attributionPosition={{ top: 8, right: 8 }}

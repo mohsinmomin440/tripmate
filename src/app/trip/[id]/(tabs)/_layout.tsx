@@ -1,7 +1,7 @@
 import { Tabs, useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
 import {
+  FloatingTabBar,
   Icon,
   IconButton,
   ScreenHeader,
@@ -9,19 +9,16 @@ import {
 } from "../../../../components";
 import { formatDateRange } from "../../../../core/trips";
 import { useTripContext } from "../../../../features/trips/TripContext";
-import { colors, fonts, gradients, radius, sizes } from "../../../../theme";
+import { colors } from "../../../../theme";
 
 function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
   return (
-    <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
-      <Icon name={name} size={24} color={focused ? colors.ink : colors.muted} />
-    </View>
+    <Icon name={name} size={23} color={focused ? colors.ink : colors.muted} />
   );
 }
 
 export default function TripTabsLayout() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { trip, isOwner } = useTripContext();
 
   return (
@@ -52,39 +49,15 @@ export default function TripTabsLayout() {
       />
 
       <Tabs
-        screenOptions={{
-          headerShown: false,
-          animation: "none",
-          tabBarActiveTintColor: colors.ink,
-          tabBarInactiveTintColor: colors.muted,
-          tabBarLabel: ({ color, children }) => (
-            <Text
-              maxFontSizeMultiplier={1.3}
-              numberOfLines={1}
-              style={{
-                color,
-                fontFamily: fonts.semiBold,
-                fontSize: sizes.xs,
-              }}
-            >
-              {children}
-            </Text>
-          ),
-          tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderTopWidth: 0,
-            height: 66 + insets.bottom,
-            paddingBottom: insets.bottom > 0 ? insets.bottom : 8,
-            paddingTop: 6,
-          },
-        }}
+        tabBar={(props) => <FloatingTabBar {...props} />}
+        screenOptions={{ headerShown: false, animation: "none" }}
       >
         <Tabs.Screen
           name="index"
           options={{
             title: "Plan",
             tabBarIcon: ({ focused }) => (
-              <TabIcon name={"event"} focused={focused} />
+              <TabIcon name="event" focused={focused} />
             ),
           }}
         />
@@ -93,7 +66,7 @@ export default function TripTabsLayout() {
           options={{
             title: "Map",
             tabBarIcon: ({ focused }) => (
-              <TabIcon name={"map"} focused={focused} />
+              <TabIcon name="map" focused={focused} />
             ),
           }}
         />
@@ -102,7 +75,7 @@ export default function TripTabsLayout() {
           options={{
             title: "Expenses",
             tabBarIcon: ({ focused }) => (
-              <TabIcon name={"account-balance-wallet"} focused={focused} />
+              <TabIcon name="account-balance-wallet" focused={focused} />
             ),
           }}
         />
@@ -111,7 +84,10 @@ export default function TripTabsLayout() {
           options={{
             title: "People",
             tabBarIcon: ({ focused }) => (
-              <TabIcon name={"group"} focused={focused} />
+              <TabIcon
+                name={focused ? "people" : "people-outline"}
+                focused={focused}
+              />
             ),
           }}
         />
@@ -121,16 +97,6 @@ export default function TripTabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabIcon: {
-    width: 56,
-    height: 30,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tabIconActive: {
-    backgroundImage: gradients.action,
-  },
   root: {
     flex: 1,
     backgroundColor: colors.page,
