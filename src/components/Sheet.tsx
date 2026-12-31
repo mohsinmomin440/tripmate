@@ -35,10 +35,7 @@ export function Sheet({
       animationType={reduced ? "none" : "fade"}
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        style={styles.root}
-        behavior="padding"
-      >
+      <KeyboardAvoidingView style={styles.root} behavior="padding">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close sheet"
