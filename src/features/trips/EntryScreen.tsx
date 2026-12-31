@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -10,6 +11,8 @@ import {
   type IconName,
 } from "../../components";
 import { colors, fonts, gradients, radius, spacing } from "../../theme";
+import { SignInButtons } from "../auth/SignInButtons";
+import type { Provider } from "../auth/signIn";
 import { useSession } from "../session";
 
 const SIGN_ROWS: { icon: IconName; text: string }[] = [
@@ -21,7 +24,13 @@ const SIGN_ROWS: { icon: IconName; text: string }[] = [
 function RoadSign() {
   return (
     <View style={styles.sign}>
-      <AppText style={styles.title}>TripMate</AppText>
+      <View style={styles.brand}>
+        <Image
+          source={require("../../../assets/logo/logo.png")}
+          style={styles.logo}
+        />
+        <AppText style={styles.title}>TripMate</AppText>
+      </View>
       <View style={styles.signRule} />
       {SIGN_ROWS.map((row) => (
         <View key={row.text} style={styles.signRow}>
@@ -38,18 +47,18 @@ function RoadSign() {
 export function EntryScreen() {
   const { enterAsGuest, signIn } = useSession();
   const insets = useSafeAreaInsets();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleGitHub() {
+  async function handleSignIn(provider: Provider) {
     setError(null);
-    setBusy(true);
+    setBusy(provider);
     try {
-      await signIn();
+      await signIn(provider);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not sign in.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -80,16 +89,12 @@ export function EntryScreen() {
         ) : null}
 
         <View style={styles.actions}>
-          <Button
-            title="Continue with GitHub"
-            icon="login"
-            busy={busy}
-            onPress={handleGitHub}
-          />
+          <SignInButtons busy={busy} onPress={handleSignIn} />
           <Button
             title="Continue as guest"
             variant="onBoard"
-            disabled={busy}
+            icon="person-outline"
+            disabled={busy !== null}
             onPress={enterAsGuest}
           />
           <AppText
@@ -126,7 +131,17 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  logo: {
+    width: 60,
+    height: 60,
+  },
   title: {
+    flexShrink: 1,
     fontFamily: fonts.heavy,
     fontSize: 46,
     lineHeight: 56,

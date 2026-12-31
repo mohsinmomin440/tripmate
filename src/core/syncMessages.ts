@@ -13,6 +13,9 @@ const REFUSAL_MESSAGES: Record<string, string> = {
     "This change cannot be applied. Discard it to restore the saved copy.",
   invite_invalid: "This invite link is invalid or has expired.",
   name_taken: "Someone already took that name on the trip.",
+  too_many_people: "An expense can be split between at most 30 people.",
+  not_allowed:
+    "The server refused this change. Discard it to restore the saved copy.",
   sign_in_first: "Sign in first to continue.",
 };
 

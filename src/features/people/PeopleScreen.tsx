@@ -32,7 +32,7 @@ export function PeopleScreen() {
   const router = useRouter();
   const toast = useToast();
   const store = useStore();
-  const { mode, hasSupabase } = useSession();
+  const { mode, hasAccounts } = useSession();
   const { isOnline, syncNow } = useSync();
   const { trip, isOwner, myPersonId } = useTripContext();
   const people = useRows("people", trip.id);
@@ -152,15 +152,15 @@ export function PeopleScreen() {
   }
 
   async function handleInvite() {
-    if (!hasSupabase) {
+    if (!hasAccounts) {
       setInviteInfo(
-        "Sharing requires Supabase accounts, which are not set up in this build.",
+        "Sharing needs accounts, which are not set up in this build.",
       );
       return;
     }
     if (mode !== "user") {
       setInviteInfo(
-        "Sign in with GitHub in Settings first to share this trip and invite friends.",
+        "Sign in from Settings first to share this trip and invite friends.",
       );
       return;
     }
@@ -429,7 +429,7 @@ export function PeopleScreen() {
         message={inviteInfo ?? ""}
         onDismiss={() => setInviteInfo(null)}
         actions={[
-          ...(mode === "guest" && hasSupabase
+          ...(mode === "guest" && hasAccounts
             ? [
                 {
                   label: "Open Settings",
@@ -443,7 +443,7 @@ export function PeopleScreen() {
             : []),
           {
             label: "OK",
-            variant: mode === "guest" && hasSupabase ? "outline" : "main",
+            variant: mode === "guest" && hasAccounts ? "outline" : "main",
             onPress: () => setInviteInfo(null),
           },
         ]}

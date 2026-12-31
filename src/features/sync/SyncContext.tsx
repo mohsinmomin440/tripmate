@@ -9,9 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { AppState } from "react-native";
-import { supabaseRemote } from "../../data/supabaseRemote";
+import { firestoreRemote, watchTrips } from "../../data/firestoreRemote";
 import { syncAll } from "../../data/sync";
-import { supabase } from "../../lib/supabase";
+import { firebase } from "../../lib/firebase";
 import { useSession } from "../session";
 import { SyncRunner, type SyncRunnerState } from "./SyncRunner";
 
@@ -37,7 +37,7 @@ const SyncContext = createContext<SyncContextValue>({
 });
 
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const { mode, store } = useSession();
+  const { mode, store, userId } = useSession();
   const [isOnline, setIsOnline] = useState(true);
   const onlineRef = useRef(true);
   const [runnerState, setRunnerState] = useState<SyncRunnerState>(IDLE_STATE);
@@ -58,12 +58,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (mode !== "user" || !store || !supabase) {
+    if (mode !== "user" || !store || !userId || !firebase) {
       runnerRef.current = null;
       return;
     }
-    const client = supabase;
-    const remote = supabaseRemote(client);
+    const { db } = firebase;
+    const remote = firestoreRemote(db, userId);
     const runner = new SyncRunner({
       store,
       runSync: () => syncAll(store, remote),
@@ -73,39 +73,29 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     runnerRef.current = runner;
     runner.start();
 
-    let channel: ReturnType<typeof client.channel> | null = null;
+    let stopWatching: (() => void) | null = null;
 
-    const subscribeRealtime = () => {
-      if (channel) return;
-      channel = client
-        .channel("trip-clock-signal")
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "trip_clock" },
-          () => {
-            void runner.triggerNow(false);
-          },
-        )
-        .subscribe();
+    const watch = () => {
+      stopWatching ??= watchTrips(db, userId, () => {
+        void runner.triggerNow(false);
+      });
     };
 
-    const unsubscribeRealtime = () => {
-      if (!channel) return;
-      const current = channel;
-      channel = null;
-      void client.removeChannel(current);
+    const unwatch = () => {
+      stopWatching?.();
+      stopWatching = null;
     };
 
     if (AppState.currentState === "active") {
-      subscribeRealtime();
+      watch();
     }
 
     const appSub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
-        subscribeRealtime();
+        watch();
         void runner.triggerNow(false);
       } else {
-        unsubscribeRealtime();
+        unwatch();
       }
     });
 
@@ -113,15 +103,16 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
     return () => {
       appSub.remove();
-      unsubscribeRealtime();
+      unwatch();
       runner.dispose();
       if (runnerRef.current === runner) {
         runnerRef.current = null;
       }
     };
-  }, [mode, store]);
+  }, [mode, store, userId]);
 
-  const activeState = mode === "user" && store && supabase ? runnerState : IDLE_STATE;
+  const activeState =
+    mode === "user" && store && firebase ? runnerState : IDLE_STATE;
 
   return (
     <SyncContext
@@ -129,7 +120,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         ...activeState,
         isOnline,
         syncNow: () =>
-          runnerRef.current ? runnerRef.current.triggerNow(true) : Promise.resolve(),
+          runnerRef.current
+            ? runnerRef.current.triggerNow(true)
+            : Promise.resolve(),
         scheduleEditSync: () => {
           runnerRef.current?.scheduleEditSync();
         },

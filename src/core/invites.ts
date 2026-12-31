@@ -69,7 +69,7 @@ export function explainInviteError(rawError: unknown): string {
     return "Someone already took that name. Pick another or add yourself as a new person.";
   }
   if (lower.includes("sign_in_first")) {
-    return "Sign in with GitHub first to join this trip.";
+    return "Sign in first to join this trip.";
   }
   if (lower.includes("owner_only")) {
     return "Only the trip owner can create invite links.";

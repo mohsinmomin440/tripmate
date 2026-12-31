@@ -21,6 +21,8 @@ import {
   explainSyncError,
   syncStatusText,
 } from "../core/syncMessages";
+import { SignInButtons } from "../features/auth/SignInButtons";
+import { providerLabel, type Provider } from "../features/auth/signIn";
 import { useSession } from "../features/session";
 import { useStoreQueueCounts, useSync } from "../features/sync";
 import { colors, fonts, radius, spacing } from "../theme";
@@ -46,7 +48,8 @@ export default function SettingsScreen() {
     store ? store.failed() : 0,
   );
 
-  const [busy, setBusy] = useState(false);
+  const account = providerLabel();
+  const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signOutDialog, setSignOutDialog] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -64,16 +67,16 @@ export default function SettingsScreen() {
     failedCount: counts.failed,
   });
 
-  async function handleSignIn() {
+  async function handleSignIn(provider: Provider) {
     setError(null);
-    setBusy(true);
+    setBusy(provider);
     try {
-      const ok = await signIn();
+      const ok = await signIn(provider);
       if (ok) router.replace("/");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not sign in.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -148,7 +151,7 @@ export default function SettingsScreen() {
     setDeleteError(null);
     setDeleteBusy(true);
     try {
-      await deleteAccount();
+      if (!(await deleteAccount())) return;
       setDeleteOpen(false);
       toast.show("Account deleted.");
       router.replace("/");
@@ -194,17 +197,12 @@ export default function SettingsScreen() {
           <AppText variant="headline">Account</AppText>
           <AppText variant="subhead" color={colors.muted}>
             {mode === "user"
-              ? `Signed in with GitHub${userName ? ` as ${userName}` : ""}`
+              ? `Signed in${account ? ` with ${account}` : ""}${userName ? ` as ${userName}` : ""}`
               : "Guest mode — trips are stored on this phone only."}
           </AppText>
           {error ? <ErrorState title="Sign-in error" message={error} /> : null}
           {mode === "guest" ? (
-            <Button
-              title="Continue with GitHub"
-              icon="login"
-              busy={busy}
-              onPress={handleSignIn}
-            />
+            <SignInButtons busy={busy} onPress={handleSignIn} />
           ) : null}
           {mode ? (
             <Button
@@ -360,7 +358,7 @@ export default function SettingsScreen() {
       >
         <AppText variant="body" color={colors.muted}>
           This cannot be undone. Every trip you own will be permanently deleted.
-          Type DELETE below to confirm.
+          Type DELETE below to confirm. You then sign in once more.
         </AppText>
         <Field
           label="Type DELETE to confirm"
