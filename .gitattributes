@@ -1,0 +1,10 @@
+# Same line endings on every computer
+* text=auto eol=lf
+*.png binary
+
+# Languages bar on GitHub
+*.ts linguist-detectable
+*.tsx linguist-detectable
+*.sql linguist-detectable
+package-lock.json linguist-generated
+docs/** linguist-documentation
